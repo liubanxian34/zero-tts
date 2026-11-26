@@ -1,0 +1,48 @@
+name: Build 零号TTS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build release APK
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleAppRelease --build-cache --no-daemon
+
+      - name: List APK
+        run: ls -lh app/build/outputs/apk/app/release/
+
+      - name: Upload APK to artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: zero-tts-apk
+          path: app/build/outputs/apk/app/release/*.apk
+          if-no-files-found: error
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v0.1.15
+        with:
+          name: 零号TTS 2.0.0
+          tag_name: v2.0.0
+          draft: false
+          prerelease: false
+          files: app/build/outputs/apk/app/release/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
